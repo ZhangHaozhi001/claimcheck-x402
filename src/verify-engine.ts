@@ -39,7 +39,7 @@ export interface VerifyInput {
 }
 
 const MAX_SOURCE_BYTES = 400_000;
-const FETCH_TIMEOUT_MS = 25_000;
+const FETCH_TIMEOUT_MS = 120_000;
 
 function stripHtml(html: string): string {
   return html

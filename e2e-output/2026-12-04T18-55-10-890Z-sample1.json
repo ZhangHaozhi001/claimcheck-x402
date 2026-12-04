@@ -1,0 +1,16 @@
+{
+  "claim": "The Blocky402 testnet facilitator supports the hedera:testnet network and its advertised fee payer account is 0.0.7162784.",
+  "sources": [
+    "https://api.testnet.blocky402.com/supported"
+  ],
+  "httpStatus": 402,
+  "settlement": {
+    "success": false,
+    "errorReason": "transaction_failed",
+    "errorMessage": "transaction 0.0.7162784@1796410395.627612338 failed precheck with status TRANSACTION_EXPIRED against node account id 0.0.7",
+    "payer": "0.0.11733042",
+    "transaction": "",
+    "network": "hedera:testnet"
+  },
+  "report": {}
+}

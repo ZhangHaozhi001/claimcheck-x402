@@ -41,7 +41,7 @@
     <tr><th>Network</th><td>Hedera testnet (<code>hedera:testnet</code>)</td></tr>
     <tr><th>Price</th><td>0.5 HBAR per call (testnet demo pricing)</td></tr>
     <tr><th>Asset</th><td>HBAR (<code>0.0.0</code>)</td></tr>
-    <tr><th>Pay to</th><td><code>{{PAYTO_ACCOUNT}}</code> (ClaimCheck service account)</td></tr>
+    <tr><th>Pay to</th><td><code>0.0.11733050</code> (ClaimCheck service account)</td></tr>
     <tr><th>Facilitator</th><td>Blocky402 testnet (<code>https://api.testnet.blocky402.com</code>)</td></tr>
     <tr><th>Protocol</th><td>x402 v2, official <code>@x402/hedera</code> exact scheme</td></tr>
   </table>
@@ -55,14 +55,39 @@ client ◀── verification report + settlement transaction id</pre>
 
   <h2>End-to-end proof (real testnet settlement)</h2>
   <div class="card">
-    <p>Settlement transaction: <code>{{SETTLE_TXID}}</code><br>
-    On HashScan: <a href="{{HASHSCAN_URL}}">{{HASHSCAN_URL}}</a></p>
+    <p>Settlement transaction: <code>0.0.7162784@1796410653.878413442</code><br>
+    On HashScan: <a href="https://hashscan.io/testnet/transaction/0.0.7162784@1796410653.878413442">https://hashscan.io/testnet/transaction/0.0.7162784@1796410653.878413442</a></p>
     <p class="muted">Full record — the claim, the payment, and the returned report — in
     <a href="https://github.com/ZhangHaozhi001/claimcheck-x402/blob/main/E2E-PROOF.md">E2E-PROOF.md</a>.</p>
   </div>
 
   <h2>Sample report (paid call, sample claim 1)</h2>
-  <pre>{{SAMPLE_REPORT_JSON}}</pre>
+  <pre>{
+  &quot;claim&quot;: &quot;The Blocky402 testnet facilitator supports the hedera:testnet network and its advertised fee payer account is 0.0.7162784.&quot;,
+  &quot;verdict&quot;: &quot;TRUE&quot;,
+  &quot;confidence&quot;: &quot;Medium&quot;,
+  &quot;evidence&quot;: [
+    {
+      &quot;source&quot;: &quot;https://api.testnet.blocky402.com/supported&quot;,
+      &quot;quote&quot;: &quot;ra\&quot;:{\&quot;feePayer\&quot;:\&quot;7B6Q2MvcJvNcy1A13wHmAzmmdo3L8DVriaXML7bvkojm\&quot;,\&quot;transactionVersions\&quot;:[0]}},{\&quot;x402Version\&quot;:2,\&quot;scheme\&quot;:\&quot;exact\&quot;,\&quot;network\&quot;:\&quot;hedera:testnet\&quot;,\&quot;extra\&quot;:{\&quot;feePayer\&quot;:\&quot;0.0.7162784\&quot;,\&quot;assetTransferMethods\&quot;:[\&quot;cryptoTransfer\&quot;,\&quot;transferExecutor\&quot;],\&quot;executors\&quot;:[\&quot;0.0.11141171\&quot;,\&quot;0.0.11223704\&quot;,\&quot;0.0.11426068\&quot;,\&quot;0.0.11712913\&quot;]&quot;,
+      &quot;relevance&quot;: &quot;Contains the claim&#x27;s load-bearing elements (0.0.7162784, hedera:testnet).&quot;
+    },
+    {
+      &quot;source&quot;: &quot;https://api.testnet.blocky402.com/supported&quot;,
+      &quot;quote&quot;: &quot;{\&quot;feePayer\&quot;:\&quot;0.0.7162784\&quot;,\&quot;assetTransferMethods\&quot;:[\&quot;cryptoTransfer\&quot;,\&quot;transferExecutor\&quot;],\&quot;executors\&quot;:[\&quot;0.0.11141171\&quot;,\&quot;0.0.11223704\&quot;,\&quot;0.0.11426068\&quot;,\&quot;0.0.11712913\&quot;]}}],\&quot;extensions\&quot;:[\&quot;bazaar\&quot;],\&quot;signers\&quot;:{\&quot;eip155:*\&quot;:[\&quot;0xDCF7D72C2eE049DE4269ac6AAf925F33efdA18de\&quot;],\&quot;solana:*\&quot;:[\&quot;7B6Q2MvcJvNcy1A13wHmAzmmdo3L8DVriaXML7bvkojm\&quot;],\&quot;he&quot;,
+      &quot;relevance&quot;: &quot;Contains the claim&#x27;s load-bearing elements (0.0.7162784).&quot;
+    },
+    {
+      &quot;source&quot;: &quot;https://api.testnet.blocky402.com/supported&quot;,
+      &quot;quote&quot;: &quot;}}],\&quot;extensions\&quot;:[\&quot;bazaar\&quot;],\&quot;signers\&quot;:{\&quot;eip155:*\&quot;:[\&quot;0xDCF7D72C2eE049DE4269ac6AAf925F33efdA18de\&quot;],\&quot;solana:*\&quot;:[\&quot;7B6Q2MvcJvNcy1A13wHmAzmmdo3L8DVriaXML7bvkojm\&quot;],\&quot;hedera:*\&quot;:[\&quot;0.0.7162784\&quot;]}}&quot;,
+      &quot;relevance&quot;: &quot;Contains the claim&#x27;s load-bearing elements (0.0.7162784).&quot;
+    }
+  ],
+  &quot;searchedNotFound&quot;: [],
+  &quot;bottomLine&quot;: &quot;The claim checks out against the primary source provided: its load-bearing figures/terms appear verbatim in the source text quoted above.&quot;,
+  &quot;method&quot;: &quot;ClaimCheck method: primary sources first; verbatim quotes for every load-bearing finding; negative space (searched-and-not-found) reported explicitly; no guessing to fill gaps.&quot;,
+  &quot;checkedAt&quot;: &quot;2026-12-04T18:58:04.141Z&quot;
+}</pre>
 
   <h2>Honest scope</h2>
   <p>This API is the <em>automated</em> implementation of the ClaimCheck method: primary sources

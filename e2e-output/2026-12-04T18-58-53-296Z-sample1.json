@@ -1,0 +1,39 @@
+{
+  "claim": "The Blocky402 testnet facilitator supports the hedera:testnet network and its advertised fee payer account is 0.0.7162784.",
+  "sources": [
+    "https://api.testnet.blocky402.com/supported"
+  ],
+  "httpStatus": 200,
+  "settlement": {
+    "success": true,
+    "payer": "0.0.11733042",
+    "transaction": "0.0.7162784@1796410653.878413442",
+    "network": "hedera:testnet"
+  },
+  "report": {
+    "claim": "The Blocky402 testnet facilitator supports the hedera:testnet network and its advertised fee payer account is 0.0.7162784.",
+    "verdict": "TRUE",
+    "confidence": "Medium",
+    "evidence": [
+      {
+        "source": "https://api.testnet.blocky402.com/supported",
+        "quote": "ra\":{\"feePayer\":\"7B6Q2MvcJvNcy1A13wHmAzmmdo3L8DVriaXML7bvkojm\",\"transactionVersions\":[0]}},{\"x402Version\":2,\"scheme\":\"exact\",\"network\":\"hedera:testnet\",\"extra\":{\"feePayer\":\"0.0.7162784\",\"assetTransferMethods\":[\"cryptoTransfer\",\"transferExecutor\"],\"executors\":[\"0.0.11141171\",\"0.0.11223704\",\"0.0.11426068\",\"0.0.11712913\"]",
+        "relevance": "Contains the claim's load-bearing elements (0.0.7162784, hedera:testnet)."
+      },
+      {
+        "source": "https://api.testnet.blocky402.com/supported",
+        "quote": "{\"feePayer\":\"0.0.7162784\",\"assetTransferMethods\":[\"cryptoTransfer\",\"transferExecutor\"],\"executors\":[\"0.0.11141171\",\"0.0.11223704\",\"0.0.11426068\",\"0.0.11712913\"]}}],\"extensions\":[\"bazaar\"],\"signers\":{\"eip155:*\":[\"0xDCF7D72C2eE049DE4269ac6AAf925F33efdA18de\"],\"solana:*\":[\"7B6Q2MvcJvNcy1A13wHmAzmmdo3L8DVriaXML7bvkojm\"],\"he",
+        "relevance": "Contains the claim's load-bearing elements (0.0.7162784)."
+      },
+      {
+        "source": "https://api.testnet.blocky402.com/supported",
+        "quote": "}}],\"extensions\":[\"bazaar\"],\"signers\":{\"eip155:*\":[\"0xDCF7D72C2eE049DE4269ac6AAf925F33efdA18de\"],\"solana:*\":[\"7B6Q2MvcJvNcy1A13wHmAzmmdo3L8DVriaXML7bvkojm\"],\"hedera:*\":[\"0.0.7162784\"]}}",
+        "relevance": "Contains the claim's load-bearing elements (0.0.7162784)."
+      }
+    ],
+    "searchedNotFound": [],
+    "bottomLine": "The claim checks out against the primary source provided: its load-bearing figures/terms appear verbatim in the source text quoted above.",
+    "method": "ClaimCheck method: primary sources first; verbatim quotes for every load-bearing finding; negative space (searched-and-not-found) reported explicitly; no guessing to fill gaps.",
+    "checkedAt": "2026-12-04T18:58:04.141Z"
+  }
+}

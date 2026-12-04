@@ -1,52 +1,72 @@
 # E2E Proof — ClaimCheck x402
 
-**Status: PENDING one external step — testnet account funding (see below).**
-Everything else in the flow is built and smoke-tested: the verification
-engine returns the expected verdicts against live primary sources, and the
-x402 middleware answers unpaid requests with well-formed payment terms
-synced from the Blocky402 facilitator.
+**Status: COMPLETE — real end-to-end settlement recorded on Hedera testnet
+(2026-12-05).** A client agent paid 0.5 HBAR per call through the x402
+gateway, the Blocky402 facilitator settled both payments on-chain, and the
+verification reports were delivered in the same round trip. Transaction
+records below were cross-checked against the Hedera mirror node.
 
-## What is already verified
+## The setup
 
 - Facilitator (live check): `GET https://api.testnet.blocky402.com/supported`
   lists `hedera:testnet`, fee payer `0.0.7162784`; `/health` → `ok`.
-- Engine smoke (`npm run smoke-engine` equivalent in scripts/smoke-engine.ts):
-  - Sample claim 1 → **TRUE** (fee-payer account + network found verbatim in `/supported`).
-  - Sample claim 2 → **UNVERIFIABLE** (a "2.5% commission" appears nowhere in the source; negative space reported).
-- Payment-layer smoke (`scripts/smoke-402.ts`): unpaid `POST /verify` →
-  `402` with a v2 `PAYMENT-REQUIRED` header:
-  `{"scheme":"exact","network":"hedera:testnet","amount":"50000000","asset":"0.0.0","extra":{"feePayer":"0.0.7162784"}, …}`.
+- Accounts: payer `0.0.11733042`, payTo `0.0.11733050` — created as hollow
+  accounts by the testnet faucet (10 testnet HBAR each) and completed with a
+  self-paid transaction signed by each account's own key
+  (`npm run complete-accounts`, both receipts SUCCESS).
+- Price: 0.5 HBAR per verification call (`POST /verify`).
 
-## The one pending step
+## Recorded end-to-end run
 
-The two project accounts exist as key pairs (keys in an isolated secrets
-file outside this repo) but are not yet funded, so they have no on-chain
-account ids yet:
+### Sample 1 — verdict TRUE
 
-- payer alias (EVM address): `0x8e30f6ab35e1258796f15a49f0db07d92bba0c83`
-- payTo alias (EVM address): `0x681c7cac570c27655150a8715e078800261c26c9`
+- Claim: "The Blocky402 testnet facilitator supports the hedera:testnet
+  network and its advertised fee payer account is 0.0.7162784."
+- Source: `https://api.testnet.blocky402.com/supported`
+- Settlement transaction id: `0.0.7162784@1796410653.878413442`
+- HashScan: https://hashscan.io/testnet/transaction/0.0.7162784@1796410653.878413442
+- Mirror node record: result SUCCESS; transfers payer `0.0.11733042`
+  −50,000,000 tinybars → payTo `0.0.11733050` +50,000,000 tinybars.
+- Report: verdict **TRUE** (confidence Medium), backed by verbatim quotes
+  from `/supported` containing the fee payer account and network id.
+  Full JSON: `e2e-output/2026-12-04T18-58-53-296Z-sample1.json`.
 
-Fund both at the Hedera testnet faucet (https://portal.hedera.com/faucet —
-paste the EVM address, receive 100 testnet HBAR; no signup needed; the
-faucet auto-creates the account). The programmatic Faucet API cannot be
-used here because it requires a Portal Personal Access Token and the
-portal is bot-challenge-gated from our build environment.
+### Sample 2 — verdict UNVERIFIABLE (by design)
 
-Then, in this repo:
+- Claim: "The Blocky402 testnet facilitator charges a 2.5% commission on
+  every payment it settles."
+- Source: `https://api.testnet.blocky402.com/supported`
+- Settlement transaction id: `0.0.7162784@1796410876.199203943`
+- HashScan: https://hashscan.io/testnet/transaction/0.0.7162784@1796410876.199203943
+- Mirror node record: result SUCCESS; transfers payer `0.0.11733042`
+  −50,000,000 tinybars → payTo `0.0.11733050` +50,000,000 tinybars.
+- Report: verdict **UNVERIFIABLE** (confidence Low) — the engine searched
+  the full text of the source and reported the negative space explicitly:
+  the claim's key elements ("2.5%", "2.5") do not appear in it. No guessing
+  to fill the gap. Full JSON: `e2e-output/2026-12-04T19-02-07-011Z-sample2.json`.
+
+## Honest run notes (what it actually took)
+
+- Sample 1's first settlement attempt failed with `TRANSACTION_EXPIRED`:
+  this build environment reaches the internet through a heavily throttled
+  proxy, and the verify→settle chain exceeded the transaction's 120-second
+  valid window. The retry settled successfully; no funds moved on the
+  failed attempt.
+- Sample 2 was paid for twice. The first paid run
+  (tx `0.0.7162784@1796410734.594475306`) also returned UNVERIFIABLE, but
+  via a source-fetch timeout rather than a searched source, so it is not
+  the recorded proof. The engine's source-fetch timeout was raised
+  (25s → 120s) and the run was repeated; the recorded run above is the
+  searched-negative-space one.
+- Two client-side fixes were needed against the installed @x402 v2.33
+  packages: HBAR (asset `0.0.0`) is a non-default asset for the fetch
+  wrapper's spend controls and is now opted in explicitly, capped at
+  exactly the per-call price (`src/client.ts`).
+
+Reproduce it yourself:
 
 ```bash
-npm run complete-accounts   # finalises the hollow accounts, resolves 0.0.x ids
 npm run server              # terminal 1
 npm run client              # terminal 2 — sample 1, pays 0.5 HBAR, settles
 npm run client -- sample2   # sample 2, pays, UNVERIFIABLE by design
 ```
-
-## Recorded end-to-end run
-
-_To be filled in from `e2e-output/` after the run above:_
-
-- Settlement transaction id: `<pending>`
-- HashScan: `<pending>`
-- Payer account: `<pending>` → PayTo account: `<pending>`, amount 0.5 HBAR
-- Sample 1 report (verdict TRUE): `<pending — full JSON in e2e-output/>`
-- Sample 2 report (verdict UNVERIFIABLE): `<pending>`

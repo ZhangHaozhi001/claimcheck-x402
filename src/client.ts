@@ -18,7 +18,7 @@ import { createClientHederaSigner, PrivateKey } from "@x402/hedera";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadSecrets, SERVER_URL } from "./config.js";
+import { loadSecrets, SERVER_URL, NETWORK, HBAR_ASSET, PRICE_TINYBARS } from "./config.js";
 
 const SAMPLES: Record<string, { claim: string; sources: string[] }> = {
   sample1: {
@@ -50,6 +50,11 @@ const signer = createClientHederaSigner(
   { network: "hedera:testnet" },
 );
 const client = new x402Client().register("hedera:*", new ExactHederaScheme(signer));
+// HBAR (asset 0.0.0) is a non-default asset for @x402/fetch spend controls:
+// opt it in explicitly, capped at exactly the per-call price.
+client.setSpendControls({
+  allowedAssets: [{ network: NETWORK, asset: HBAR_ASSET, maxAmountPerPayment: PRICE_TINYBARS }],
+});
 const fetchWithPay = wrapFetchWithPayment(fetch, client);
 
 console.log(`→ POST ${SERVER_URL}/verify`);

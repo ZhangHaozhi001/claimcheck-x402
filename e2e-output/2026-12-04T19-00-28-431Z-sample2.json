@@ -1,0 +1,26 @@
+{
+  "claim": "The Blocky402 testnet facilitator charges a 2.5% commission on every payment it settles.",
+  "sources": [
+    "https://api.testnet.blocky402.com/supported"
+  ],
+  "httpStatus": 200,
+  "settlement": {
+    "success": true,
+    "payer": "0.0.11733042",
+    "transaction": "0.0.7162784@1796410734.594475306",
+    "network": "hedera:testnet"
+  },
+  "report": {
+    "claim": "The Blocky402 testnet facilitator charges a 2.5% commission on every payment it settles.",
+    "verdict": "UNVERIFIABLE",
+    "confidence": "Low",
+    "evidence": [],
+    "searchedNotFound": [
+      "https://api.testnet.blocky402.com/supported — could not be fetched (The operation was aborted due to timeout); nothing was inferred from it.",
+      "No source could be fetched at all; no evidence was available to check against."
+    ],
+    "bottomLine": "The sources provided do not contain the claim's key elements, so the claim cannot be confirmed from the public record supplied. This is a statement about the evidence provided, not proof the claim is false — supply the primary source (official doc, rule page, contract, or API record) and it can be re-checked.",
+    "method": "ClaimCheck method: primary sources first; verbatim quotes for every load-bearing finding; negative space (searched-and-not-found) reported explicitly; no guessing to fill gaps.",
+    "checkedAt": "2026-12-04T18:59:33.610Z"
+  }
+}
