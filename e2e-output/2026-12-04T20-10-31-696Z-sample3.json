@@ -1,0 +1,29 @@
+{
+  "claim": "Accessing the Blocky402 testnet facilitator requires an API key.",
+  "sources": [
+    "https://blocky402.com/"
+  ],
+  "httpStatus": 200,
+  "settlement": {
+    "success": true,
+    "payer": "0.0.11733042",
+    "transaction": "0.0.7162784@1796414976.911925703",
+    "network": "hedera:testnet"
+  },
+  "report": {
+    "claim": "Accessing the Blocky402 testnet facilitator requires an API key.",
+    "verdict": "FALSE",
+    "confidence": "Medium",
+    "evidence": [
+      {
+        "source": "https://blocky402.com/",
+        "quote": "Testnet MVP Ready - Open Access, No API Key Required Get Started View on GitHub Request 402 Payment Access How It Works 1 402 Response Server returns HTTP 402 with payment requirements and wallet address 2 Payment via Blocky402 Client sends stablecoin payment through Blocky402 facilitator 3 Access Granted Original request retried with a PAYMENT-SIGNATURE header, API responds with data Why Blocky402?",
+        "relevance": "The primary source states the opposite (negated) form of the claim's assertion."
+      }
+    ],
+    "searchedNotFound": [],
+    "bottomLine": "The primary source contradicts the claim: it states the negated form of what the claim asserts (see the quote). Do not rely on the claim as written.",
+    "method": "ClaimCheck method: primary sources first; verbatim quotes for every load-bearing finding; negative space (searched-and-not-found) reported explicitly; no guessing to fill gaps.",
+    "checkedAt": "2026-12-04T20:09:46.127Z"
+  }
+}

@@ -13,8 +13,8 @@
   .card { border: 1px solid #8884; border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
   code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   pre { overflow-x: auto; border: 1px solid #8884; border-radius: 8px; padding: .75rem 1rem; font-size: .82rem; }
-  table { border-collapse: collapse; width: 100%; }
-  td, th { border-bottom: 1px solid #8883; padding: .4rem .5rem; text-align: left; vertical-align: top; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  td, th { border-bottom: 1px solid #8883; padding: .4rem .5rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
   .verdict { font-weight: 700; }
   a { color: inherit; }
   .muted { opacity: .75; font-size: .92rem; }
@@ -54,12 +54,32 @@ server ──▶ Blocky402 /verify ──▶ /settle ──▶ Hedera testnet
 client ◀── verification report + settlement transaction id</pre>
 
   <h2>End-to-end proof (real testnet settlement)</h2>
-  <div class="card">
-    <p>Settlement transaction: <code>0.0.7162784@1796410653.878413442</code><br>
-    On HashScan: <a href="https://hashscan.io/testnet/transaction/0.0.7162784@1796410653.878413442">https://hashscan.io/testnet/transaction/0.0.7162784@1796410653.878413442</a></p>
-    <p class="muted">Full record — the claim, the payment, and the returned report — in
-    <a href="https://github.com/ZhangHaozhi001/claimcheck-x402/blob/main/E2E-PROOF.md">E2E-PROOF.md</a>.</p>
-  </div>
+  <p>Three paid calls, three different verdicts — each settled on Hedera testnet for exactly
+  0.5 HBAR (payer <code>0.0.11733042</code> → pay-to <code>0.0.11733050</code>) and cross-checked
+  against the mirror node:</p>
+  <table>
+    <tr><th>Sample</th><th>Claim (short form)</th><th>Verdict</th><th>Settlement</th></tr>
+    <tr>
+      <td>1</td>
+      <td>Blocky402 supports <code>hedera:testnet</code>; its fee payer is 0.0.7162784</td>
+      <td><span class="verdict">TRUE</span></td>
+      <td><a href="https://hashscan.io/testnet/transaction/0.0.7162784@1796410653.878413442">0.0.7162784@1796410653.878413442</a></td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Blocky402 charges a 2.5% commission on every settlement</td>
+      <td><span class="verdict">UNVERIFIABLE</span></td>
+      <td><a href="https://hashscan.io/testnet/transaction/0.0.7162784@1796410876.199203943">0.0.7162784@1796410876.199203943</a></td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Accessing the Blocky402 testnet facilitator requires an API key</td>
+      <td><span class="verdict">FALSE</span></td>
+      <td><a href="https://hashscan.io/testnet/transaction/0.0.7162784@1796414976.911925703">0.0.7162784@1796414976.911925703</a></td>
+    </tr>
+  </table>
+  <p class="muted">Full record — every claim, payment, and returned report — in
+  <a href="https://github.com/ZhangHaozhi001/claimcheck-x402/blob/main/E2E-PROOF.md">E2E-PROOF.md</a>.</p>
 
   <h2>Sample report (paid call, sample claim 1)</h2>
   <pre>{
@@ -89,6 +109,38 @@ client ◀── verification report + settlement transaction id</pre>
   &quot;checkedAt&quot;: &quot;2026-12-04T18:58:04.141Z&quot;
 }</pre>
 
+  <h2>Sample report (paid call, sample claim 2 — UNVERIFIABLE)</h2>
+  <pre>{
+  &quot;claim&quot;: &quot;The Blocky402 testnet facilitator charges a 2.5% commission on every payment it settles.&quot;,
+  &quot;verdict&quot;: &quot;UNVERIFIABLE&quot;,
+  &quot;confidence&quot;: &quot;Low&quot;,
+  &quot;evidence&quot;: [],
+  &quot;searchedNotFound&quot;: [
+    &quot;https://api.testnet.blocky402.com/supported — full text searched; the claim&#x27;s key element(s) 2.5%, 2.5 do not appear in it.&quot;
+  ],
+  &quot;bottomLine&quot;: &quot;The sources provided do not contain the claim&#x27;s key elements, so the claim cannot be confirmed from the public record supplied. This is a statement about the evidence provided, not proof the claim is false — supply the primary source (official doc, rule page, contract, or API record) and it can be re-checked.&quot;,
+  &quot;method&quot;: &quot;ClaimCheck method: primary sources first; verbatim quotes for every load-bearing finding; negative space (searched-and-not-found) reported explicitly; no guessing to fill gaps.&quot;,
+  &quot;checkedAt&quot;: &quot;2026-12-04T19:01:23.530Z&quot;
+}</pre>
+
+  <h2>Sample report (paid call, sample claim 3 — FALSE)</h2>
+  <pre>{
+  &quot;claim&quot;: &quot;Accessing the Blocky402 testnet facilitator requires an API key.&quot;,
+  &quot;verdict&quot;: &quot;FALSE&quot;,
+  &quot;confidence&quot;: &quot;Medium&quot;,
+  &quot;evidence&quot;: [
+    {
+      &quot;source&quot;: &quot;https://blocky402.com/&quot;,
+      &quot;quote&quot;: &quot;Testnet MVP Ready - Open Access, No API Key Required Get Started View on GitHub Request 402 Payment Access How It Works 1 402 Response Server returns HTTP 402 with payment requirements and wallet address 2 Payment via Blocky402 Client sends stablecoin payment through Blocky402 facilitator 3 Access Granted Original request retried with a PAYMENT-SIGNATURE header, API responds with data Why Blocky402?&quot;,
+      &quot;relevance&quot;: &quot;The primary source states the opposite (negated) form of the claim&#x27;s assertion.&quot;
+    }
+  ],
+  &quot;searchedNotFound&quot;: [],
+  &quot;bottomLine&quot;: &quot;The primary source contradicts the claim: it states the negated form of what the claim asserts (see the quote). Do not rely on the claim as written.&quot;,
+  &quot;method&quot;: &quot;ClaimCheck method: primary sources first; verbatim quotes for every load-bearing finding; negative space (searched-and-not-found) reported explicitly; no guessing to fill gaps.&quot;,
+  &quot;checkedAt&quot;: &quot;2026-12-04T20:09:46.127Z&quot;
+}</pre>
+
   <h2>Honest scope</h2>
   <p>This API is the <em>automated</em> implementation of the ClaimCheck method: primary sources
   first, verbatim quotes for every load-bearing finding, negative space reported explicitly, and
@@ -101,7 +153,9 @@ client ◀── verification report + settlement transaction id</pre>
 cd claimcheck-x402
 npm install
 npm run server   # in one terminal
-npm run client   # in another — pays 0.5 testnet HBAR, prints the report</pre>
+npm run client   # in another — pays 0.5 testnet HBAR, prints the report
+npm run client -- sample2   # UNVERIFIABLE sample
+npm run client -- sample3   # FALSE sample</pre>
   <p class="muted">Full setup (including free testnet account creation) is in the
   <a href="https://github.com/ZhangHaozhi001/claimcheck-x402">repo README</a>.</p>
 </main>

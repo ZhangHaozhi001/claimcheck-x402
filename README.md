@@ -59,6 +59,52 @@ client agent                ClaimCheck server              Blocky402 facilitator
 4. **Report.** Only after settlement does the caller receive the
    verification report.
 
+## Architecture
+
+Three components, one round trip:
+
+| Component | File | Role |
+|---|---|---|
+| Resource server | `src/server.ts` | Express app. `POST /verify` is wrapped by the official `@x402/express` payment middleware with the `@x402/hedera` exact scheme; the same file validates every request body strictly (claim shape, source URLs) and refuses to start if the price, network, facilitator, or pay-to account drift from the deployment pins in `src/config.ts`. |
+| Verification engine | `src/verify-engine.ts` | Pure check logic, no payment code: fetch the supplied primary sources, extract the claim's load-bearing elements, match them at sentence level, and produce the verdict report (see *The verification method*). |
+| Demo client | `src/client.ts` | A minimal buyer agent built on `@x402/fetch` + the Hedera client scheme: it discovers the 402 terms, signs the transfer, and prints the report and settlement id. |
+| Facilitator | Blocky402 (hosted, testnet) | Verifies the payment signature, co-signs as fee payer, and submits the transfer to Hedera testnet. |
+
+The x402 v2 flow, in words:
+
+1. The buyer calls `POST /verify` with a claim and its sources, without payment.
+2. The payment middleware answers **402 Payment Required** with a
+   `PAYMENT-REQUIRED` header carrying the terms: scheme `exact`, network
+   `hedera:testnet`, asset HBAR (`0.0.0`), amount 0.5 HBAR, the pay-to
+   account, and the facilitator's fee-payer account.
+3. The buyer builds a Hedera `TransferTransaction` for exactly those terms
+   and signs it with its own key — the buyer signs *only* the transfer.
+4. The buyer retries the request with the signed payload in the
+   `PAYMENT-SIGNATURE` header.
+5. The resource server hands the payload to the facilitator's `/verify`
+   endpoint; the facilitator checks the signature and terms, then settles
+   via `/settle`: it co-signs as fee payer and submits the transaction.
+6. Hedera testnet executes the transfer; the facilitator returns the
+   settlement transaction id.
+7. Only then does the server run the verification and answer **200** with
+   the report; the settlement id travels back in the `PAYMENT-RESPONSE`
+   header, so every report is traceable to its payment on-chain.
+
+## Recorded end-to-end proof
+
+Three paid calls, three verdicts, all settled on Hedera testnet through
+this exact flow and cross-checked against the mirror node (full record in
+[E2E-PROOF.md](./E2E-PROOF.md)):
+
+| Sample | Claim (short form) | Verdict | Settlement (HashScan) |
+|---|---|---|---|
+| 1 | Blocky402 supports `hedera:testnet`; fee payer is 0.0.7162784 | **TRUE** | [0.0.7162784@1796410653.878413442](https://hashscan.io/testnet/transaction/0.0.7162784@1796410653.878413442) |
+| 2 | Blocky402 charges a 2.5% commission on every settlement | **UNVERIFIABLE** | [0.0.7162784@1796410876.199203943](https://hashscan.io/testnet/transaction/0.0.7162784@1796410876.199203943) |
+| 3 | Accessing the Blocky402 testnet facilitator requires an API key | **FALSE** | [0.0.7162784@1796414976.911925703](https://hashscan.io/testnet/transaction/0.0.7162784@1796414976.911925703) |
+
+Each call moved exactly 0.5 HBAR from payer `0.0.11733042` to pay-to
+`0.0.11733050`; account balances reconcile across all three runs.
+
 ## The verification method
 
 The engine implements the ClaimCheck methodology, the same one used by the
@@ -91,8 +137,10 @@ per call, priced in testnet HBAR for the hackathon demo.
 Prerequisites: Node.js ≥ 18, a Hedera **testnet** account for the service
 (the pay-to account) and one for the demo client (the payer). Free testnet
 accounts: generate an ECDSA key pair, fund its EVM address with the
-[Hedera testnet faucet](https://portal.hedera.com/faucet) (100 HBAR,
-auto-creates the account), then finalise it — this repo scripts all of it
+[Hedera testnet faucet](https://portal.hedera.com/faucet) (auto-creates
+the account; the unauthenticated web faucet dispensed 10 testnet HBAR per
+address per day when this was built — more than the 1.5 HBAR the three
+recorded samples cost), then finalise it — this repo scripts all of it
 except the faucet click:
 
 ```bash
@@ -104,6 +152,7 @@ npm run complete-accounts   # finalises the hollow accounts, resolves their 0.0.
 npm run server              # http://localhost:4021 — GET / is free, POST /verify is x402-gated
 npm run client              # sample claim 1 → pays 0.5 HBAR, prints the report + settlement tx id
 npm run client -- sample2   # sample claim 2 → pays, gets an UNVERIFIABLE verdict (by design)
+npm run client -- sample3   # sample claim 3 → pays, gets a FALSE verdict (the source contradicts the claim)
 npm run client -- "<claim>" "<primary source URL>"   # your own claim
 ```
 

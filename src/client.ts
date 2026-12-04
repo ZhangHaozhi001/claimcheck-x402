@@ -9,6 +9,7 @@
  * Usage:
  *   npm run client              → sample claim 1 (expect TRUE)
  *   npm run client -- sample2   → sample claim 2 (expect UNVERIFIABLE)
+ *   npm run client -- sample3   → sample claim 3 (expect FALSE)
  *   npm run client -- "<claim>" "<sourceUrl>" [more sources…]
  */
 import { x402Client } from "@x402/core/client";
@@ -29,6 +30,10 @@ const SAMPLES: Record<string, { claim: string; sources: string[] }> = {
   sample2: {
     claim: "The Blocky402 testnet facilitator charges a 2.5% commission on every payment it settles.",
     sources: ["https://api.testnet.blocky402.com/supported"],
+  },
+  sample3: {
+    claim: "Accessing the Blocky402 testnet facilitator requires an API key.",
+    sources: ["https://blocky402.com/"],
   },
 };
 

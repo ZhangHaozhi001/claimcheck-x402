@@ -13,12 +13,40 @@ import { paymentMiddleware, x402ResourceServer } from "@x402/express";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactHederaScheme } from "@x402/hedera/exact/server";
 import { verifyClaim } from "./verify-engine.js";
-import { loadSecrets, FACILITATOR_URL, NETWORK, PRICE_TINYBARS, HBAR_ASSET, PORT } from "./config.js";
+import {
+  loadSecrets,
+  FACILITATOR_URL,
+  NETWORK,
+  PRICE_TINYBARS,
+  HBAR_ASSET,
+  PORT,
+  EXPECTED_NETWORK,
+  EXPECTED_PRICE_TINYBARS,
+  EXPECTED_FACILITATOR_URL,
+  EXPECTED_PAYTO_ACCOUNT_ID,
+} from "./config.js";
 
 const secrets = loadSecrets();
 const payTo = secrets.payTo.accountId;
 if (!payTo) {
   console.error("payTo account ID missing from secrets — run `npm run gen-accounts` then fund the faucet and `npm run complete-accounts` first.");
+  process.exit(1);
+}
+
+// Deployment-pin check: refuse to start if the network, price, facilitator,
+// or receiving account drift from the values pinned in config.ts. A payment
+// service must never silently quote a different price or pay a different
+// account because an env var was set or a secrets file was swapped.
+const pinProblems: string[] = [];
+if (NETWORK !== EXPECTED_NETWORK) pinProblems.push(`network is ${NETWORK}, pinned to ${EXPECTED_NETWORK}`);
+if (PRICE_TINYBARS !== EXPECTED_PRICE_TINYBARS)
+  pinProblems.push(`PRICE_TINYBARS is ${PRICE_TINYBARS}, pinned to ${EXPECTED_PRICE_TINYBARS}`);
+if (FACILITATOR_URL !== EXPECTED_FACILITATOR_URL)
+  pinProblems.push(`FACILITATOR_URL is ${FACILITATOR_URL}, pinned to ${EXPECTED_FACILITATOR_URL}`);
+if (payTo !== EXPECTED_PAYTO_ACCOUNT_ID)
+  pinProblems.push(`payTo account is ${payTo}, pinned to ${EXPECTED_PAYTO_ACCOUNT_ID}`);
+if (pinProblems.length > 0) {
+  console.error(`Refusing to start — deployment pin mismatch:\n  - ${pinProblems.join("\n  - ")}`);
   process.exit(1);
 }
 
@@ -62,24 +90,80 @@ app.get("/health", (_req, res) => res.json({ ok: true }));
 
 app.use(paymentMiddleware(routes, resourceServer));
 
+const MAX_CLAIM_CHARS = 2000;
+const MIN_CLAIM_CHARS = 8;
+const MAX_SOURCES = 5;
+
+function badRequest(res: express.Response, code: string, error: string) {
+  return res.status(400).json({ error, code });
+}
+
 app.post("/verify", async (req, res) => {
   const body = (req.body ?? {}) as { claim?: unknown; sources?: unknown };
-  const claim = typeof body.claim === "string" ? body.claim : "";
-  const sources = Array.isArray(body.sources) ? body.sources.filter((s): s is string => typeof s === "string") : [];
-  if (!claim || claim.length < 8) {
-    return res.status(400).json({ error: "Body must include a `claim` string (one checkable claim)." });
+
+  // Strict input validation — every rejection is explicit and machine-readable.
+  if (typeof body.claim !== "string" || body.claim.trim().length === 0) {
+    return badRequest(res, "CLAIM_REQUIRED", "Body must include a `claim` string (one checkable claim).");
   }
-  if (sources.length === 0) {
-    return res.status(400).json({
-      error: "Body must include `sources`: at least one primary-source URL to check the claim against. ClaimCheck checks claims against sources of truth, not vibes.",
-    });
+  const claim = body.claim.trim();
+  if (claim.length < MIN_CLAIM_CHARS) {
+    return badRequest(res, "CLAIM_TOO_SHORT", `\`claim\` must be at least ${MIN_CLAIM_CHARS} characters — one checkable claim, not a fragment.`);
   }
+  if (claim.length > MAX_CLAIM_CHARS) {
+    return badRequest(res, "CLAIM_TOO_LONG", `\`claim\` must be at most ${MAX_CLAIM_CHARS} characters. Split multi-part claims into one call per claim.`);
+  }
+  if (!Array.isArray(body.sources) || body.sources.length === 0) {
+    return badRequest(
+      res,
+      "SOURCES_REQUIRED",
+      "Body must include `sources`: at least one primary-source URL to check the claim against. ClaimCheck checks claims against sources of truth, not vibes.",
+    );
+  }
+  if (body.sources.length > MAX_SOURCES) {
+    return badRequest(res, "TOO_MANY_SOURCES", `At most ${MAX_SOURCES} sources per call; got ${body.sources.length}.`);
+  }
+  const sources: string[] = [];
+  for (const s of body.sources) {
+    if (typeof s !== "string") {
+      return badRequest(res, "INVALID_SOURCE", "Every entry in `sources` must be a URL string.");
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(s);
+    } catch {
+      return badRequest(res, "INVALID_SOURCE_URL", `\`sources\` entry is not a valid URL: ${s.slice(0, 120)}`);
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return badRequest(res, "INVALID_SOURCE_URL", `Source URLs must be http(s); got protocol ${parsed.protocol} in: ${s.slice(0, 120)}`);
+    }
+    sources.push(s);
+  }
+
   try {
-    const report = await verifyClaim({ claim, sources: sources.slice(0, 5) });
+    const report = await verifyClaim({ claim, sources });
     return res.json(report);
   } catch (err) {
-    return res.status(500).json({ error: `verification failed: ${(err as Error).message}` });
+    // Source-level failures (fetch errors, timeouts) are reported inside the
+    // report itself by the engine; reaching this catch means the engine
+    // itself failed — say so plainly, with a stable error code.
+    console.error("verification engine failed:", err);
+    return res.status(502).json({
+      error: `Verification engine failed: ${(err as Error).message}`,
+      code: "ENGINE_FAILED",
+    });
   }
+});
+
+// Structured errors for malformed bodies instead of Express's default HTML.
+app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const e = err as { type?: string; status?: number } & Error;
+  if (e?.type === "entity.parse.failed" || (e instanceof SyntaxError && e?.status === 400)) {
+    return res.status(400).json({ error: "Request body must be valid JSON.", code: "INVALID_JSON" });
+  }
+  if (e?.type === "entity.too.large") {
+    return res.status(413).json({ error: "Request body too large (limit 256kb).", code: "BODY_TOO_LARGE" });
+  }
+  return next(err);
 });
 
 app.listen(PORT, () => {

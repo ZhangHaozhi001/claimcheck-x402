@@ -2,8 +2,10 @@
 
 **Status: COMPLETE — real end-to-end settlement recorded on Hedera testnet
 (2026-12-05).** A client agent paid 0.5 HBAR per call through the x402
-gateway, the Blocky402 facilitator settled both payments on-chain, and the
-verification reports were delivered in the same round trip. Transaction
+gateway, the Blocky402 facilitator settled every payment on-chain, and the
+verification reports were delivered in the same round trip. The three
+recorded samples cover three of the engine's four verdicts — **TRUE**,
+**UNVERIFIABLE**, and **FALSE** — each one a real paid call. Transaction
 records below were cross-checked against the Hedera mirror node.
 
 ## The setup
@@ -45,6 +47,22 @@ records below were cross-checked against the Hedera mirror node.
   the claim's key elements ("2.5%", "2.5") do not appear in it. No guessing
   to fill the gap. Full JSON: `e2e-output/2026-12-04T19-02-07-011Z-sample2.json`.
 
+### Sample 3 — verdict FALSE
+
+- Claim: "Accessing the Blocky402 testnet facilitator requires an API key."
+- Source: `https://blocky402.com/`
+- Settlement transaction id: `0.0.7162784@1796414976.911925703`
+- HashScan: https://hashscan.io/testnet/transaction/0.0.7162784@1796414976.911925703
+- Mirror node record: result SUCCESS; transfers payer `0.0.11733042`
+  −50,000,000 tinybars → payTo `0.0.11733050` +50,000,000 tinybars.
+  Balances after this run reconcile exactly with samples 1–2: payer
+  7.99789097 HBAR, payTo 11.99789097 HBAR.
+- Report: verdict **FALSE** (confidence Medium) — the provider's own
+  homepage states the opposite verbatim: "Open Access, No API Key
+  Required". The claim is a plain, checkable assertion and the primary
+  source contradicts it head-on; no inference was needed. Full JSON:
+  `e2e-output/2026-12-04T20-10-31-696Z-sample3.json`.
+
 ## Honest run notes (what it actually took)
 
 - Sample 1's first settlement attempt failed with `TRANSACTION_EXPIRED`:
@@ -67,6 +85,7 @@ Reproduce it yourself:
 
 ```bash
 npm run server              # terminal 1
-npm run client              # terminal 2 — sample 1, pays 0.5 HBAR, settles
+npm run client              # terminal 2 — sample 1, pays 0.5 HBAR, settles, TRUE
 npm run client -- sample2   # sample 2, pays, UNVERIFIABLE by design
+npm run client -- sample3   # sample 3, pays, FALSE (source contradicts the claim)
 ```
