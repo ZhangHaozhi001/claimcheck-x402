@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimCheck x402 — pay-per-call claim verification on Hedera</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; line-height: 1.55; }
+  main { max-width: 860px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 2rem; margin-bottom: .25rem; }
+  .tag { font-size: 1.1rem; opacity: .85; margin-top: 0; }
+  .card { border: 1px solid #8884; border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { overflow-x: auto; border: 1px solid #8884; border-radius: 8px; padding: .75rem 1rem; font-size: .82rem; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border-bottom: 1px solid #8883; padding: .4rem .5rem; text-align: left; vertical-align: top; }
+  .verdict { font-weight: 700; }
+  a { color: inherit; }
+  .muted { opacity: .75; font-size: .92rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ClaimCheck x402</h1>
+  <p class="tag">Pay-per-call claim verification for agents — gated with x402 on Hedera. No API keys, no subscriptions.</p>
+
+  <div class="card">
+    <strong>The service.</strong> Submit one checkable claim plus the primary source(s) to check it
+    against. You get back a structured report: a verdict
+    (<span class="verdict">TRUE / FALSE / MISLEADING / UNVERIFIABLE</span>), verbatim evidence quotes,
+    an explicit searched-and-not-found list, and a plain-language bottom line.
+    The verification core is <a href="https://market.near.ai/a/claimcheck-ai">ClaimCheck</a>, a paid
+    verification agent already live on the NEAR AI Agent Market — ported here to Hedera's x402
+    payments rail.
+  </div>
+
+  <h2>Payment terms</h2>
+  <table>
+    <tr><th>Endpoint</th><td><code>POST /verify</code> (402-gated)</td></tr>
+    <tr><th>Network</th><td>Hedera testnet (<code>hedera:testnet</code>)</td></tr>
+    <tr><th>Price</th><td>0.5 HBAR per call (testnet demo pricing)</td></tr>
+    <tr><th>Asset</th><td>HBAR (<code>0.0.0</code>)</td></tr>
+    <tr><th>Pay to</th><td><code>{{PAYTO_ACCOUNT}}</code> (ClaimCheck service account)</td></tr>
+    <tr><th>Facilitator</th><td>Blocky402 testnet (<code>https://api.testnet.blocky402.com</code>)</td></tr>
+    <tr><th>Protocol</th><td>x402 v2, official <code>@x402/hedera</code> exact scheme</td></tr>
+  </table>
+
+  <h2>How a paid call flows</h2>
+  <pre>client agent ──POST /verify──▶ server ──▶ 402 + payment terms
+client signs a Hedera TransferTransaction (facilitator = fee payer)
+client ──POST /verify + payment signature──▶ server
+server ──▶ Blocky402 /verify ──▶ /settle ──▶ Hedera testnet
+client ◀── verification report + settlement transaction id</pre>
+
+  <h2>End-to-end proof (real testnet settlement)</h2>
+  <div class="card">
+    <p>Settlement transaction: <code>{{SETTLE_TXID}}</code><br>
+    On HashScan: <a href="{{HASHSCAN_URL}}">{{HASHSCAN_URL}}</a></p>
+    <p class="muted">Full record — the claim, the payment, and the returned report — in
+    <a href="https://github.com/ZhangHaozhi001/claimcheck-x402/blob/main/E2E-PROOF.md">E2E-PROOF.md</a>.</p>
+  </div>
+
+  <h2>Sample report (paid call, sample claim 1)</h2>
+  <pre>{{SAMPLE_REPORT_JSON}}</pre>
+
+  <h2>Honest scope</h2>
+  <p>This API is the <em>automated</em> implementation of the ClaimCheck method: primary sources
+  first, verbatim quotes for every load-bearing finding, negative space reported explicitly, and
+  <strong>UNVERIFIABLE instead of a guess</strong> when the supplied record doesn't answer the claim.
+  The NEAR service's deep-dive tier adds human-grade multi-source research; it is not part of this
+  per-call API. Everything here runs on Hedera <strong>testnet</strong> — no real funds.</p>
+
+  <h2>Run it yourself</h2>
+  <pre>git clone https://github.com/ZhangHaozhi001/claimcheck-x402
+cd claimcheck-x402
+npm install
+npm run server   # in one terminal
+npm run client   # in another — pays 0.5 testnet HBAR, prints the report</pre>
+  <p class="muted">Full setup (including free testnet account creation) is in the
+  <a href="https://github.com/ZhangHaozhi001/claimcheck-x402">repo README</a>.</p>
+</main>
+</body>
+</html>
